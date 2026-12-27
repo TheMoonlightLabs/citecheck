@@ -1,0 +1,14 @@
+{
+  "name": "citecheck",
+  "version": "0.1.0",
+  "description": "Live scientific citation & retraction verifier (Crossref + EuropePMC/PubMed + arXiv) built to stop LLM-hallucinated references & arXiv bans.",
+  "type": "module",
+  "bin": {
+    "citecheck": "./bin/citecheck.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": ["arxiv", "pubmed", "europepmc", "crossref", "bibtex", "citation", "retraction", "open-science"],
+  "license": "MIT"
+}
