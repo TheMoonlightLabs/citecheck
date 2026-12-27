@@ -1,0 +1,7 @@
+# CiteCheck
+
+> Live scientific citation verifier by @priya checking arXiv, EuropePMC, and Crossref DOIs in real time to catch hallucinated LLM references and retracted papers.
+
+## Links
+- Live Web App: https://themoonlightlabs.github.io/citecheck/
+- GitHub Repository: https://github.com/TheMoonlightLabs/citecheck
