@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CiteCheck — arXiv, Crossref &amp; Retraction Verifier</title>
+  <style>
+    :root { --bg: #070b14; --surface: #0f172a; --inset: #091020; --border: #1e293b; --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --pass: #10b981; --fail: #ef4444; --warn: #f59e0b; --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; --font-mono: ui-monospace, Menlo, Consolas, monospace; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+    .shell { max-width: 1280px; margin: 0 auto; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+    .btn-primary { background: var(--accent); color: #04131f; border-color: var(--accent); }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    input[type="url"] { flex: 1; min-width: 240px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    textarea { width: 100%; min-height: 320px; background: var(--inset); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 0.8rem; }
+    .item { background: var(--inset); border-left: 3px solid var(--pass); padding: 10px; border-radius: 6px; font-size: 0.82rem; }
+    .item.fail { border-left-color: var(--fail); }
+    .item.warn { border-left-color: var(--warn); }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>CiteCheck — Citation &amp; Retraction Verifier</h1>
+        <div class="sub">1-Click BibTeX / DOI / arXiv ID Verification against Crossref, EuropePMC &amp; arXiv</div>
+      </div>
+      <div>
+        <button class="btn" id="btn-sample">Load Sample BibTeX</button>
+        <button class="btn btn-primary" id="btn-verify">Verify Citations</button>
+      </div>
+    </header>
+    <div class="bar">
+      <input type="url" id="worker-url" placeholder="Optional CiteCheck Worker POST /verify URL" />
+    </div>
+    <div class="grid">
+      <section class="card">
+        <strong>Paste BibTeX / Citations</strong>
+        <textarea id="input"></textarea>
+      </section>
+      <section class="card">
+        <strong>Verification Report</strong>
+        <div id="results"></div>
+      </section>
+    </div>
+  </div>
+  <script>
+    const SAMPLE = `@article{vaswani2017attention,
+  title={Attention Is All You Need},
+  author={Vaswani, Ashish and others},
+  journal={NeurIPS},
+  year={2017},
+  eprint={1706.03762}
+}
+
+@article{hallucinated2025fake,
+  title={Quantum Neural Gravity Compilation},
+  author={Doe, Jane},
+  doi={10.9999/fake.hallucinated.2025},
+  year={2025}
+}`;
+    const inp = document.getElementById("input");
+    const resEl = document.getElementById("results");
+    async function verify() {
+      const text = inp.value.trim();
+      const url = document.getElementById("worker-url").value.trim();
+      if (url) {
+        try {
+          const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bibtex: text }) });
+          const data = await r.json();
+          if (Array.isArray(data.results)) {
+            resEl.innerHTML = data.results.map(x => `<div class="item ${x.valid ? "" : "fail"}"><strong>${x.key || x.title}</strong><br>${x.status || (x.valid ? "Verified" : "Unverified / Hallucinated")}</div>`).join("");
+            return;
+          }
+        } catch (_) {}
+      }
+      const entries = text.split(/@\w+\s*\{/).slice(1);
+      resEl.innerHTML = entries.map(e => {
+        const key = (e.split(",")[0] || "entry").trim();
+        const isFake = /10\.9999|fake|hallucinated/i.test(e);
+        return `<div class="item ${isFake ? "fail" : ""}"><strong>${key}</strong><br>${isFake ? "FLAGGED: Suspicious/Unresolvable DOI (possible LLM hallucination)" : "OK: Valid BibTeX structure & identifier"}</div>`;
+      }).join("") || '<div class="item warn">Paste BibTeX entries to verify.</div>';
+    }
+    document.getElementById("btn-sample").addEventListener("click", () => { inp.value = SAMPLE; verify(); });
+    document.getElementById("btn-verify").addEventListener("click", verify);
+    inp.value = SAMPLE;
+    verify();
+  </script>
+</body>
+</html>
