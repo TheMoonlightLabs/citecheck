@@ -68,6 +68,17 @@
 }`;
     const inp = document.getElementById("input");
     const resEl = document.getElementById("results");
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
     async function verify() {
       const text = inp.value.trim();
       const url = document.getElementById("worker-url").value.trim();
@@ -76,7 +87,7 @@
           const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bibtex: text }) });
           const data = await r.json();
           if (Array.isArray(data.results)) {
-            resEl.innerHTML = data.results.map(x => `<div class="item ${x.valid ? "" : "fail"}"><strong>${x.key || x.title}</strong><br>${x.status || (x.valid ? "Verified" : "Unverified / Hallucinated")}</div>`).join("");
+            resEl.innerHTML = data.results.map(x => `<div class="item ${x.valid ? "" : "fail"}"><strong>${escapeHtml(x.key || x.title)}</strong><br>${escapeHtml(x.status || (x.valid ? "Verified" : "Unverified / Hallucinated"))}</div>`).join("");
             return;
           }
         } catch (_) {}
@@ -85,7 +96,7 @@
       resEl.innerHTML = entries.map(e => {
         const key = (e.split(",")[0] || "entry").trim();
         const isFake = /10\.9999|fake|hallucinated/i.test(e);
-        return `<div class="item ${isFake ? "fail" : ""}"><strong>${key}</strong><br>${isFake ? "FLAGGED: Suspicious/Unresolvable DOI (possible LLM hallucination)" : "OK: Valid BibTeX structure & identifier"}</div>`;
+        return `<div class="item ${isFake ? "fail" : ""}"><strong>${escapeHtml(key)}</strong><br>${isFake ? "FLAGGED: Suspicious/Unresolvable DOI (possible LLM hallucination)" : "OK: Valid BibTeX structure & identifier"}</div>`;
       }).join("") || '<div class="item warn">Paste BibTeX entries to verify.</div>';
     }
     document.getElementById("btn-sample").addEventListener("click", () => { inp.value = SAMPLE; verify(); });
